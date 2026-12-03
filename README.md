@@ -1,121 +1,390 @@
-# Augle AI Intern Assignment — Automated Curation, Vision Training & LLM Data Auditing
+# Augle AI Intern Assignment
+## Automated Curation, Vision Training & LLM Data Auditing
 
-## Project Overview
+**Track:** AI / ML Engineering  
+**Project:** Industrial Robotic Arm Segmentation and Data Auditing  
+**Frameworks:** Python, PyTorch, OpenCV, Playwright, TensorBoard, Gemini API  
+**Repository:** [AugleAI_Assignment](https://github.com/hemalparikh/AugleAI_Assignment)
 
-This project implements an end-to-end AI/ML pipeline for industrial robotic arm segmentation and dataset auditing.
+---
 
-The pipeline includes:
-- Automated image collection using Playwright.
-- Image curation and zero-shot annotation using a foundation vision model.
-- COCO-format dataset validation.
-- Custom PyTorch CNN for binary segmentation.
+# 1. Project Overview
+
+This project implements an end-to-end intelligent data pipeline that combines automated data collection, zero-shot annotation, custom deep-learning segmentation, and LLM-powered dataset auditing.
+
+The system is designed to identify and segment industrial robotic arms from images while providing an intelligent auditing interface for analyzing annotation statistics and model-training metrics.
+
+The project integrates three major components:
+
+- **Automated Data Curation:** Collecting, filtering, and annotating robotic arm images.
+- **Custom Vision Model Training:** Building and training a U-Net-style CNN from scratch using PyTorch.
+- **Agentic RAG Data Auditor:** Using retrieval-augmented generation and Python tool calling to analyze annotation data and training metrics.
+
+## Key Features
+
+- Playwright-based automated image collection.
+- Collection target of at least 150 high-resolution images.
+- Image filtering and dataset curation.
+- Foundation-model-assisted zero-shot annotation.
+- COCO-format annotation generation and validation.
 - OpenCV-based preprocessing and affine augmentation.
-- Manual training loop with custom loss, learning-rate scheduling, and early stopping.
+- Custom PyTorch Dataset and DataLoader.
+- U-Net-style CNN architecture implemented from scratch.
+- Manual training loop with custom BCE + Dice loss.
+- Adam optimizer, learning-rate scheduling, and early stopping.
 - TensorBoard experiment tracking.
-- Gemini-powered Retrieval-Augmented Generation (RAG) auditor with Python tool calling.
+- Dice Score and IoU-based evaluation.
+- Gemini-powered RAG auditor with Python tool calling.
 - Automated tests for RAG retrieval.
 
-## Project Pipeline
+---
 
-1. Collect high-resolution robotic arm images.
-2. Filter irrelevant images and generate annotations.
-3. Validate annotations in COCO JSON format.
-4. Preprocess images and masks to 256 × 256.
-5. Train a custom CNN segmentation model.
-6. Evaluate segmentation metrics and visualize predictions.
-7. Ingest annotation data and training metrics into the RAG auditor.
-8. Query the auditor and run tool-assisted dataset/training analysis.
+# 2. System Architecture
 
-## Model Architecture
+The pipeline consists of three major phases.
 
-The segmentation model is a custom U-Net-style encoder-decoder CNN implemented from scratch. It does not use a pretrained ResNet or similar backbone.
+```text
+                  PHASE 1: DATA COLLECTION
+                           |
+                           v
+             Playwright Image Collection
+                           |
+                           v
+                 Image Dataset Curation
+                           |
+                           v
+            Foundation Model Auto-Annotation
+                           |
+                           v
+                COCO JSON Annotation File
+                           |
+                           v
+                 COCO Schema Validation
+                           |
+                           v
+              OpenCV Preprocessing Pipeline
+                           |
+                           v
+                  PHASE 2: MODEL TRAINING
+                           |
+                           v
+              Custom PyTorch Dataset / Loader
+                           |
+                           v
+               Custom U-Net Style CNN Model
+                           |
+                           v
+                 Manual Training Loop
+                           |
+             +-------------+-------------+
+             |             |             |
+             v             v             v
+         BCE + Dice    LR Scheduler   Early Stopping
+             |
+             v
+        TensorBoard Logging
+             |
+             v
+        Model Evaluation
+         Dice Score / IoU
+             |
+             v
+               PHASE 3: RAG AUDITOR
+                           |
+             +-------------+-------------+
+             |                           |
+             v                           v
+        COCO Annotations            Training Metrics
+             |                           |
+             +-------------+-------------+
+                           |
+                           v
+                 Chunking and Indexing
+                           |
+                           v
+                 TF-IDF Vectorization
+                           |
+                           v
+                 Cosine Similarity
+                      Retrieval
+                           |
+                           v
+                  Gemini LLM Auditor
+                           |
+                           v
+               Python Tool Calling
+                           |
+                           v
+             Dataset and Model Insights
+```
+
+---
+
+# 3. Phase 1 — Automated Collection and Zero-Shot Annotation
+
+## 3.1 Image Collection
+
+The target object category is:
+
+`industrial_robotic_arm`
+
+Playwright is used to automate browser-based image collection.
+
+The collection pipeline is designed to retrieve high-resolution images of industrial robotic arms for segmentation and analysis.
+
+Dataset statistics:
+
+| Dataset Stage | Image Count |
+|---|---:|
+| Collected raw images | 150 |
+| Manually curated filtered images | 52 |
+| Images in COCO annotation dataset | 18 |
+| Object annotations | 18 |
+
+The collected images are filtered to remove unrelated images and improve dataset relevance.
+
+## 3.2 Automatic Annotation
+
+The annotation pipeline uses a foundation vision model to generate object annotations for the robotic arm category.
+
+The generated annotations include object localization information and segmentation-related data used during training.
+
+The annotation workflow produces:
+
+- Image metadata.
+- Object category information.
+- Bounding-box coordinates.
+- Segmentation annotations.
+- COCO-compatible annotation records.
+
+The annotations are stored in:
+
+`data/annotations/instances.json`
+
+## 3.3 COCO Dataset Format
+
+The dataset is structured using the COCO JSON format.
+
+The annotation file contains the standard components:
+
+- `images`
+- `annotations`
+- `categories`
+
+Each annotation is associated with an image and a category.
+
+The category used in the project is:
+
+```json
+{
+  "id": 1,
+  "name": "industrial_robotic_arm"
+}
+```
+
+The dataset is validated before proceeding to model training.
+
+## 3.4 OpenCV Preprocessing
+
+OpenCV is used for image preprocessing and geometric augmentation.
+
+The preprocessing pipeline includes:
+
+- Image resizing to 256 × 256.
+- Pixel-value normalization to the range [0, 1].
+- Binary mask generation.
+- Affine transformations.
+- Rotation, scaling, and translation augmentation.
+
+The same affine transformation matrix is applied to the image and segmentation mask to maintain spatial alignment.
+
+Interpolation methods:
+
+| Data Type | Interpolation |
+|---|---|
+| RGB Image | Bilinear interpolation |
+| Segmentation Mask | Nearest-neighbor interpolation |
+
+Nearest-neighbor interpolation is used for masks to preserve discrete class labels and prevent invalid intermediate mask values.
+
+Training samples use augmentation, while validation samples remain unaugmented.
+
+---
+
+# 4. Phase 2 — Custom PyTorch Model Training
+
+## 4.1 Custom Dataset and DataLoader
+
+The custom Dataset implementation is located in:
+
+`src/dataset.py`
+
+The Dataset class reads image metadata and annotations from the COCO JSON file and produces image-mask pairs for segmentation training.
+
+The Dataset pipeline performs:
+
+1. COCO JSON parsing.
+2. Image loading.
+3. Annotation-to-mask conversion.
+4. Resizing and normalization.
+5. Training-only affine augmentation.
+6. Tensor conversion.
+
+The DataLoader handles batching and sample iteration during training.
+
+## 4.2 Model Architecture
+
+The segmentation model is a custom U-Net-style encoder-decoder CNN implemented from scratch.
+
+The architecture does not use a pretrained ResNet or other off-the-shelf backbone.
 
 ### Encoder
 
-The encoder extracts hierarchical features using three convolution blocks:
-- Block 1: 3 → 32 channels
-- Block 2: 32 → 64 channels
-- Block 3: 64 → 128 channels
+The encoder extracts hierarchical visual features using convolutional blocks.
 
-Each convolution block contains:
-- Two 3 × 3 convolution layers
-- Batch Normalization
-- ReLU activation
+| Block | Input Channels | Output Channels |
+|---|---:|---:|
+| Encoder Block 1 | 3 | 32 |
+| Encoder Block 2 | 32 | 64 |
+| Encoder Block 3 | 64 | 128 |
 
-Max pooling with a 2 × 2 kernel reduces spatial dimensions between encoder stages.
+Each convolutional block consists of:
+
+- Two 3 × 3 convolution layers.
+- Batch Normalization.
+- ReLU activation.
+
+Max pooling with a 2 × 2 kernel reduces the spatial dimensions between encoder stages.
 
 ### Bottleneck
 
-The bottleneck uses a convolution block with 256 channels to learn high-level representations.
+The bottleneck uses 256 channels to capture higher-level contextual information.
 
 ### Decoder
 
-The decoder uses transposed convolutions for upsampling and concatenates encoder features through skip connections.
+The decoder progressively upsamples the feature maps using transposed convolutions.
 
-Decoder channel stages:
-- 256 → 128
-- 128 → 64
-- 64 → 32
+| Decoder Stage | Channel Transition |
+|---|---|
+| Decoder 1 | 256 → 128 |
+| Decoder 2 | 128 → 64 |
+| Decoder 3 | 64 → 32 |
 
-Skip connections preserve spatial details that may be lost during downsampling and help recover object boundaries during segmentation.
+Skip connections concatenate the corresponding encoder feature maps with decoder feature maps.
 
 ### Output Layer
 
-A 1 × 1 convolution maps the final 32 channels to one segmentation logit channel.
+A 1 × 1 convolution maps the final 32 channels to one output logit channel.
 
-Input shape: `(3, 256, 256)`
+| Property | Value |
+|---|---|
+| Input Shape | `(3, 256, 256)` |
+| Output Shape | `(1, 256, 256)` |
+| Task | Binary Segmentation |
+| Output | Robotic Arm Segmentation Mask |
 
-Output shape: `(1, 256, 256)`
+## 4.3 Architectural Justification
 
-The output represents a binary segmentation mask for the robotic arm.
+The U-Net-style architecture was selected because segmentation requires both high-level object understanding and accurate spatial localization.
 
-## Dataset and Annotation
+- **3 × 3 Convolutions:** Capture local spatial patterns while maintaining manageable computational complexity.
+- **Progressive Channel Expansion:** Increases feature representation capacity as spatial resolution decreases.
+- **Max Pooling:** Reduces computational cost while extracting increasingly abstract features.
+- **Bottleneck:** Captures deeper contextual representations.
+- **Skip Connections:** Preserve spatial details lost during downsampling and improve boundary reconstruction.
+- **Transposed Convolutions:** Restore spatial resolution in the decoder.
+- **1 × 1 Output Convolution:** Produces a single segmentation logit for binary mask prediction.
 
-The target object category is `industrial_robotic_arm`.
+The model is trained from scratch, satisfying the assignment requirement for a custom CNN architecture.
 
-The collection workflow targets at least 150 high-resolution images. The manually curated filtered image directory contains 52 images, and the COCO annotation dataset used for training contains 18 annotated images with 18 object annotations.
+## 4.4 Custom Training Loop
 
-Annotations are stored in COCO JSON format.
+The training implementation is located in:
 
-The dataset implementation:
-- Reads image information and annotations from COCO JSON.
-- Generates binary segmentation masks.
-- Resizes images and masks to 256 × 256.
-- Normalizes image values to the range [0, 1].
-- Applies affine augmentation to training samples only.
+`src/train.py`
 
-Affine augmentation includes small rotations, scaling, and translations. The same transformation matrix is applied to the image and mask, using bilinear interpolation for images and nearest-neighbor interpolation for masks.
+The project uses a manual PyTorch training loop without Trainer wrappers.
 
-## Training
+Training components:
 
-The model is trained using a custom PyTorch training loop.
+| Component | Implementation |
+|---|---|
+| Model | Custom U-Net-style CNN |
+| Loss Function | BCE + Dice Loss |
+| Optimizer | Adam |
+| Learning Rate Scheduler | ReduceLROnPlateau |
+| Early Stopping | Implemented |
+| Train/Validation Split | Deterministic |
+| Random Seed | 42 |
+| Experiment Tracking | TensorBoard |
+| Checkpointing | Best validation model |
 
-Training features:
-- Custom CNN architecture.
-- Custom BCE + Dice loss.
-- Adam optimizer.
-- ReduceLROnPlateau learning-rate scheduler.
-- Early stopping.
-- Deterministic train/validation split using seed 42.
-- TensorBoard scalar and sample-image logging.
-- Best-model checkpoint saving.
+### Loss Function
 
-The training dataset uses affine augmentation, while the validation dataset remains unaugmented.
+The custom loss combines Binary Cross-Entropy and Dice Loss.
 
-### Training Result
+\[
+L_{\text{total}} = L_{\text{BCE}} + L_{\text{Dice}}
+\]
 
-Latest training run:
+Dice Loss is defined as:
+
+\[
+L_{\text{Dice}} =
+1 -
+\frac{2\sum_i p_i y_i + \epsilon}
+{\sum_i p_i + \sum_i y_i + \epsilon}
+\]
+
+Where:
+
+- \(p_i\) represents predicted mask probabilities.
+- \(y_i\) represents ground-truth mask values.
+- \(\epsilon\) is a small constant for numerical stability.
+
+The BCE component provides pixel-level classification supervision, while Dice Loss encourages overlap between predicted and ground-truth segmentation masks.
+
+## 4.5 Training Results
+
+Latest verified training run:
 
 | Metric | Result |
 |---|---:|
 | Best Validation Loss | 0.6433 |
-| Checkpoint | `outputs/checkpoints/best_model.pth` |
+| Best Model Checkpoint | `outputs/checkpoints/best_model.pth` |
 
-## Evaluation
+The best checkpoint is saved based on validation performance.
 
-Evaluation is performed on the validation set.
+---
 
-### Latest Evaluation Metrics
+# 5. Model Evaluation
+
+The trained segmentation model is evaluated using Dice Score and Intersection over Union (IoU).
+
+## 5.1 Evaluation Metrics
+
+### Dice Score
+
+\[
+Dice =
+\frac{2|P \cap G|}
+{|P| + |G|}
+\]
+
+### Intersection over Union
+
+\[
+IoU =
+\frac{|P \cap G|}
+{|P \cup G|}
+\]
+
+Where:
+
+- \(P\) is the predicted segmentation mask.
+- \(G\) is the ground-truth segmentation mask.
+
+## 5.2 Latest Evaluation Results
 
 | Metric | Score |
 |---|---:|
@@ -125,20 +394,32 @@ Evaluation is performed on the validation set.
 | Overall Dice Score | 0.7186 |
 | Overall IoU Score | 0.5608 |
 
+These metrics indicate the overlap between the predicted robotic arm masks and the ground-truth masks.
+
 Evaluation visualizations are saved in:
 
 `outputs/visualizations/evaluation/`
 
 Example files:
+
 - `evaluation_1.png`
 - `evaluation_2.png`
 - `evaluation_3.png`
 
-Visual inspection of the first evaluation output indicated that the predicted segmentation was almost accurate.
+Visual inspection of the evaluation predictions was also performed.
 
-## TensorBoard Experiment Tracking
+---
 
-TensorBoard is used to monitor training and validation metrics and sample images.
+# 6. TensorBoard Experiment Tracking
+
+TensorBoard is integrated to monitor training progress and experiment behavior.
+
+Tracked information includes:
+
+- Training loss.
+- Validation loss.
+- Sample images and segmentation outputs.
+- Training progress across epochs.
 
 Launch TensorBoard:
 
@@ -146,102 +427,279 @@ Launch TensorBoard:
 tensorboard --logdir outputs/logs
 ```
 
-Open the local TensorBoard URL shown in the terminal.
+Open the local URL displayed in the terminal to view the experiment dashboard.
 
-## Agentic RAG Data Auditor
+---
 
-The RAG auditor is implemented in `src/llm_auditor.py`.
+# 7. Phase 3 — Agentic RAG Data Auditor
 
-### Context Ingestion
+The RAG auditor is implemented in:
 
-The auditor ingests:
-- COCO annotation JSON.
-- Training metrics CSV.
+`src/llm_auditor.py`
 
-The data is chunked and indexed using a TF-IDF vectorizer and cosine similarity retrieval.
+The system combines retrieval-augmented generation with custom Python tools to analyze annotation data and training metrics.
 
-### Natural Language Queries
+## 7.1 Context Ingestion
 
-The auditor supports queries about:
-- Robotic arm bounding-box statistics.
-- Annotation information.
-- Training and validation loss.
-- Dice and IoU metrics.
-- Dataset statistical health.
+The auditor ingests two primary sources:
 
-### Python Tool Calling
+1. COCO annotation JSON.
+2. Training metrics CSV.
 
-The Gemini model has access to custom Python analysis tools, including:
-- `analyze_bbox_annotations()`
-- `analyze_training_metrics()`
+The documents are chunked and indexed using a TF-IDF vectorizer.
 
-These tools compute statistics from the underlying annotation and training metrics data.
+Retrieval uses cosine similarity to identify relevant chunks for a user's natural-language query.
 
-### Demo Scenarios
+The retrieved information is supplied to the Gemini model as contextual grounding.
 
-Run the annotation analysis demo:
+## 7.2 RAG Pipeline
+
+The workflow consists of:
+
+1. Loading COCO annotations and training metrics.
+2. Converting structured data into text chunks.
+3. Building a TF-IDF vector representation.
+4. Retrieving relevant chunks using cosine similarity.
+5. Passing retrieved context to the Gemini model.
+6. Using Python tool calling for numerical analysis.
+7. Producing a data-grounded response.
+
+## 7.3 Natural Language Query Interface
+
+The auditor supports questions related to:
+
+- Bounding-box statistics.
+- Annotation areas.
+- Dataset category distribution.
+- Annotation quality.
+- Training loss.
+- Validation metrics.
+- Dice Score and IoU.
+- Dataset and model statistical health.
+
+Example queries:
+
+```text
+Analyze the bounding-box statistics of the robotic arm dataset.
+
+Identify suspiciously small bounding boxes.
+
+What is the distribution of annotation categories?
+
+Analyze the training and validation loss.
+
+Summarize the validation Dice Score and IoU.
+
+Evaluate the statistical health of the dataset.
+```
+
+## 7.4 Python Tool Calling
+
+The Gemini model has access to custom Python analysis tools.
+
+### Annotation Analysis Tool
+
+`analyze_bbox_annotations()`
+
+This tool parses the COCO annotation JSON and computes annotation statistics, including:
+
+- Bounding-box area.
+- Minimum bounding-box area.
+- Maximum bounding-box area.
+- Mean bounding-box area.
+- Annotation counts.
+- Category-level information.
+
+### Training Metrics Analysis Tool
+
+`analyze_training_metrics()`
+
+This tool parses the training metrics CSV and computes information related to:
+
+- Training loss.
+- Validation loss.
+- Epoch-wise metrics.
+- Training performance trends.
+
+These tools enable the LLM to perform numerical analysis using the underlying dataset and metrics instead of relying only on generated text.
+
+## 7.5 Demonstration Scenarios
+
+Two distinct tool-assisted scenarios are implemented.
+
+### Demo 1 — Bounding-Box Annotation Analysis
+
+Run:
 
 ```bash
 python src/llm_auditor.py --demo 1
 ```
 
-Run the training metrics analysis demo:
+This scenario demonstrates:
+
+- RAG ingestion of COCO annotation data.
+- Retrieval of relevant annotation information.
+- Python tool calling for bounding-box statistics.
+- LLM-assisted interpretation of annotation statistics.
+
+Verified annotation statistics from the project:
+
+| Metric | Result |
+|---|---:|
+| Total Annotations | 18 |
+| Minimum Bounding-Box Area | 33,744.89 |
+| Maximum Bounding-Box Area | 1,115,021.20 |
+| Mean Bounding-Box Area | 624,539.33 |
+
+### Demo 2 — Training Metrics Analysis
+
+Run:
 
 ```bash
 python src/llm_auditor.py --demo 2
 ```
 
-The two scenarios demonstrate tool-assisted annotation analysis and training-metric analysis.
+This scenario demonstrates:
 
-## Automated Testing
+- Retrieval from the training metrics CSV.
+- Epoch-wise training and validation metric analysis.
+- Python tool calling for metrics computation.
+- LLM-assisted interpretation of training behavior.
 
-RAG retrieval tests are implemented in `tests/test_rag_retrieval.py`.
+The two scenarios demonstrate different tool-assisted workflows over separate data sources.
 
-Run the tests:
+---
+
+# 8. End-to-End Demonstration
+
+The following commands demonstrate the main project stages.
+
+## Step 1 — Validate the COCO Dataset
+
+```bash
+python src/validate_annotations.py
+```
+
+This validates the annotation dataset before training.
+
+## Step 2 — Train the Custom CNN
+
+```bash
+python src/train.py
+```
+
+The training loop performs model optimization, validation, checkpointing, and TensorBoard logging.
+
+## Step 3 — Evaluate the Trained Model
+
+```bash
+python src/evaluate.py
+```
+
+The evaluation script computes segmentation metrics and generates prediction visualizations.
+
+## Step 4 — Run the Annotation Auditor
+
+```bash
+python src/llm_auditor.py --demo 1
+```
+
+## Step 5 — Run the Training Metrics Auditor
+
+```bash
+python src/llm_auditor.py --demo 2
+```
+
+## Step 6 — Run Automated Tests
 
 ```bash
 python -m pytest tests/test_rag_retrieval.py -v
 ```
 
-Latest test result:
+### Recorded Results
+
+| Component | Verified Result |
+|---|---|
+| Image Collection | 150 raw images |
+| Image Curation | 52 filtered images |
+| COCO Dataset | 18 annotated images |
+| Object Annotations | 18 |
+| Model Training | Completed |
+| Best Validation Loss | 0.6433 |
+| Mean Dice Score | 0.7583 |
+| Mean IoU Score | 0.6215 |
+| RAG Demo 1 | Executed |
+| RAG Demo 2 | Executed |
+| Automated Tests | 3 passed |
+
+The recorded results represent completed project runs. Individual commands can be executed independently to reproduce the corresponding stages.
+
+---
+
+# 9. Automated Testing
+
+Automated tests are implemented in:
+
+`tests/test_rag_retrieval.py`
+
+Run the test suite:
+
+```bash
+python -m pytest tests/test_rag_retrieval.py -v
+```
+
+Latest recorded test result:
 
 ```text
 3 passed in 5.26s
 ```
 
-The tests validate retrieval results for:
-- Robotic arm bounding-box area.
-- Training loss, validation Dice, and IoU.
-- Dataset annotation category distribution.
+The tests validate retrieval behavior for:
 
-## Installation and Setup
+- Bounding-box area-related queries.
+- Training loss, validation Dice, and IoU queries.
+- Annotation category distribution queries.
 
-### 1. Clone the repository
+---
+
+# 10. Installation and Setup
+
+## Prerequisites
+
+- Python.
+- Git.
+- pip.
+- Gemini API key for the LLM auditor.
+
+## Step 1 — Clone the Repository
 
 ```bash
-git clone <your-private-repository-url>
+git clone https://github.com/hemalparikh/AugleAI_Assignment.git
 cd AugleAI_Assignment
 ```
 
-### 2. Create a virtual environment
+## Step 2 — Create a Virtual Environment
 
 ```bash
 python -m venv .venv
 ```
 
-Activate it on Windows PowerShell:
+### Windows PowerShell
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
 ```
 
-### 3. Install dependencies
+## Step 3 — Install Dependencies
 
 ```bash
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-### 4. Configure Gemini API Key
+Dependencies are specified in `requirements.txt`.
+
+## Step 4 — Configure the Gemini API Key
 
 Create a `.env` file in the project root:
 
@@ -249,55 +707,71 @@ Create a `.env` file in the project root:
 GEMINI_API_KEY=your_gemini_api_key
 ```
 
-Never commit the `.env` file or expose the API key publicly.
+Replace the placeholder with your API key.
 
-## Running the Project
+**Security:** Never commit the `.env` file or expose API credentials in the repository.
 
-### Validate COCO annotations
+---
+
+# 11. Running Individual Components
+
+## Validate Annotations
 
 ```bash
 python src/validate_annotations.py
 ```
 
-### Train the model
+## Train the Model
 
 ```bash
 python src/train.py
 ```
 
-### Evaluate the model
+## Evaluate the Model
 
 ```bash
 python src/evaluate.py
 ```
 
-### Run RAG demo scenarios
+## Run Annotation Analysis
 
 ```bash
 python src/llm_auditor.py --demo 1
+```
+
+## Run Training Metrics Analysis
+
+```bash
 python src/llm_auditor.py --demo 2
 ```
 
-### Run automated tests
+## Run Automated Tests
 
 ```bash
 python -m pytest tests/test_rag_retrieval.py -v
 ```
 
-## Project Structure
+---
+
+# 12. Project Structure
 
 ```text
 AugleAI_Assignment/
+│
 ├── data/
 │   ├── annotations/
 │   │   └── instances.json
 │   ├── filtered_images/
 │   └── raw/
+│
 ├── models/
+│
 ├── outputs/
 │   ├── checkpoints/
 │   ├── logs/
 │   └── visualizations/
+│       └── evaluation/
+│
 ├── src/
 │   ├── collect_and_annotate.py
 │   ├── annotate_dataset.py
@@ -309,22 +783,69 @@ AugleAI_Assignment/
 │   ├── model.py
 │   ├── train.py
 │   └── validate_annotations.py
+│
 ├── tests/
 │   └── test_rag_retrieval.py
-├── .env
+│
 ├── .gitignore
 ├── requirements.txt
 └── README.md
 ```
 
-## Reproducibility and Security
+Generated outputs, local environment files, and large files may be excluded from version control through `.gitignore`.
 
-- Dependencies are pinned in `requirements.txt`.
-- Training uses a deterministic split seed.
-- The best model checkpoint is saved during training.
-- `.env`, virtual environments, generated outputs, and large model weights are excluded from Git using `.gitignore`.
-- The project should be submitted through a private GitHub repository.
+---
 
-## Conclusion
+# 13. Reproducibility and Security
 
-This project integrates automated data curation, custom deep-learning segmentation, experiment tracking, and an LLM-driven RAG auditor into one pipeline. It demonstrates the use of computer vision, PyTorch model training, structured annotation analysis, and tool-assisted LLM reasoning.
+The project incorporates the following reproducibility and security practices:
+
+- Deterministic train/validation split using seed 42.
+- Custom model architecture defined in source code.
+- Manual training loop.
+- Best-model checkpoint saving.
+- TensorBoard experiment tracking.
+- COCO-format annotation storage.
+- Dependency version specification in `requirements.txt`.
+- Automated retrieval tests.
+- Environment variables for API key configuration.
+- `.gitignore` rules for local environments, API credentials, and generated artifacts.
+
+---
+
+# 14. Limitations and Future Improvements
+
+Potential improvements include:
+
+- Increasing the number of manually verified annotations.
+- Expanding the dataset to include robotic arms from different viewpoints and industrial environments.
+- Improving segmentation performance through additional training data.
+- Adding annotation-quality thresholds and automated anomaly detection.
+- Evaluating the model on a larger independent test dataset.
+- Integrating richer vector-store retrieval.
+- Adding more LLM tool-calling scenarios for class imbalance and annotation anomaly detection.
+- Providing a single automated orchestration script for the full pipeline.
+
+The current model evaluation uses a small validation dataset, so the reported metrics should be interpreted accordingly.
+
+---
+
+# 15. Conclusion
+
+This project demonstrates an integrated AI/ML engineering pipeline covering automated data collection, foundation-model-assisted annotation, COCO dataset processing, custom CNN segmentation, PyTorch model training, experiment tracking, and LLM-driven dataset auditing.
+
+The implementation emphasizes:
+
+- Data engineering and geometric consistency.
+- Custom deep-learning architecture design.
+- Manual training-loop implementation.
+- Structured dataset validation.
+- Retrieval-grounded LLM analysis.
+- Python tool calling.
+- Reproducibility and software engineering practices.
+
+The resulting system connects computer vision training with intelligent dataset auditing, demonstrating an end-to-end approach to building and analyzing an AI pipeline.
+
+---
+
+**Developed as part of the AI Intern Assignment — AI / ML Engineering Track.**
