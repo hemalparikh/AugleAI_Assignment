@@ -570,71 +570,165 @@ The two scenarios demonstrate different tool-assisted workflows over separate da
 
 ---
 
-# 8. End-to-End Demonstration
+# 8. End-to-End Demonstration with Logged Outputs
 
-The following commands demonstrate the main project stages.
+This section documents the execution of the RAG-based Data Auditor using the COCO annotation dataset and training metrics CSV.
 
-## Step 1 — Validate the COCO Dataset
+Both demonstration scenarios were executed successfully. The auditor ingested the dataset, retrieved relevant contextual information, invoked Python analysis tools, and generated data-grounded responses using Gemini.
 
-```bash
-python src/validate_annotations.py
+## 8.1 RAG Ingestion
+
+At the beginning of each demo execution, the RAG pipeline completed ingestion:
+
+```text
+RAG INGESTION COMPLETED
+Annotation chunks: 18
+Metrics chunks: 28
+Total indexed documents: 46
 ```
 
-This validates the annotation dataset before training.
+## 8.2 Demo 1 — Bounding-Box Annotation Analysis
 
-## Step 2 — Train the Custom CNN
-
-```bash
-python src/train.py
-```
-
-The training loop performs model optimization, validation, checkpointing, and TensorBoard logging.
-
-## Step 3 — Evaluate the Trained Model
-
-```bash
-python src/evaluate.py
-```
-
-The evaluation script computes segmentation metrics and generates prediction visualizations.
-
-## Step 4 — Run the Annotation Auditor
+**Command:**
 
 ```bash
 python src/llm_auditor.py --demo 1
 ```
 
-## Step 5 — Run the Training Metrics Auditor
+**Captured execution output:**
+
+```text
+RAG INGESTION COMPLETED
+Annotation chunks: 18
+Metrics chunks: 28
+Total indexed documents: 46
+
+Running Demo Scenario 1...
+
+AUDITOR RESPONSE
+============================================================
+### 1. Direct Answer
+
+The dataset consists of a single category
+(industrial_robotic_arm) with a total of 18 annotations
+across the analyzed samples.
+
+There are 0 suspiciously small bounding boxes identified
+in the dataset.
+
+Minimum area: 33,744.89 pixels
+Maximum area: 1,115,021.20 pixels
+Mean area: 624,539.33 pixels
+
+### 2. Evidence from Retrieved Context
+
+Total Annotations: 18
+Valid BBoxes: 18
+Suspicious Boxes (< threshold): 0
+
+### 3. Data Quality Concerns
+
+- Lack of category diversity.
+- Small annotation sample size.
+- No part-level annotation breakdown.
+
+### 4. Actionable Recommendations
+
+- Expand the dataset with varied lighting conditions,
+  camera angles, and factory environments.
+- Introduce multi-class annotations where applicable.
+- Perform manual visual audits of segmentation masks.
+- Improve data augmentation.
+```
+
+**Demo 1 Result:** The auditor retrieved annotation context and analyzed bounding-box statistics using the custom Python analysis tool.
+
+## 8.3 Demo 2 — Training Metrics Analysis
+
+**Command:**
 
 ```bash
 python src/llm_auditor.py --demo 2
 ```
 
-## Step 6 — Run Automated Tests
+**Captured execution output:**
 
-```bash
-python -m pytest tests/test_rag_retrieval.py -v
+```text
+RAG INGESTION COMPLETED
+Annotation chunks: 18
+Metrics chunks: 28
+Total indexed documents: 46
+
+Running Demo Scenario 2...
+
+AUDITOR RESPONSE
+============================================================
+### 1. Direct Answer
+
+Total Epochs: 28
+
+Best Validation Dice: 0.7800 (Epoch 18)
+Best Validation IoU: 0.6522 (Epoch 18)
+Lowest Validation Loss: 0.6433 (Epoch 21)
+
+Final Epoch (Epoch 28) Comparison:
+
+Training Loss: 0.5659
+Validation Loss: 0.7141
+Loss Gap: 0.1482
+
+Training Dice: 0.7805
+Validation Dice: 0.7574
+Dice Gap: 0.0231
+
+Training IoU: 0.6516
+Validation IoU: 0.6330
+IoU Gap: 0.0186
+
+Overfitting Determination:
+possible_overfitting: false
+
+### 2. Evidence from Retrieved Context
+
+Best validation performance peaks around Epoch 18.
+
+Lowest validation loss occurs at Epoch 21.
+
+Final epoch metrics show stable convergence with
+a learning rate reduced to 0.00025.
+
+### 3. Data Quality Concerns
+
+Validation instability was observed in selected early
+and mid-training epochs.
+
+### 4. Actionable Recommendations
+
+- Consider learning-rate warmup or smoother scheduling.
+- Investigate validation samples associated with
+  high validation loss.
+- Introduce robust spatial and intensity augmentations.
 ```
 
-### Recorded Results
+**Demo 2 Result:** The auditor retrieved training-metric context and used the custom Python analysis tool to evaluate epoch-wise performance, validation metrics, and possible overfitting.
 
-| Component | Verified Result |
+## 8.4 End-to-End Demo Summary
+
+| Component | Execution Result |
 |---|---|
-| Image Collection | 150 raw images |
-| Image Curation | 52 filtered images |
-| COCO Dataset | 18 annotated images |
-| Object Annotations | 18 |
-| Model Training | Completed |
-| Best Validation Loss | 0.6433 |
-| Mean Dice Score | 0.7583 |
-| Mean IoU Score | 0.6215 |
-| RAG Demo 1 | Executed |
-| RAG Demo 2 | Executed |
-| Automated Tests | 3 passed |
+| RAG Ingestion | Completed |
+| Annotation Context Indexing | 18 chunks |
+| Training Metrics Indexing | 28 chunks |
+| Total Indexed Documents | 46 |
+| Demo 1 — Annotation Analysis | Successfully executed |
+| Demo 2 — Training Metrics Analysis | Successfully executed |
+| Python Analysis Tools | Used for numerical analysis |
+| Gemini Auditor Responses | Generated |
+| Dataset Recommendations | Generated |
+| Training Recommendations | Generated |
 
-The recorded results represent completed project runs. Individual commands can be executed independently to reproduce the corresponding stages.
+The two demonstration scenarios validate the RAG auditor's ability to analyze structured annotation data and training metrics through retrieval-grounded LLM reasoning and Python tool calling.
 
----
 
 # 9. Automated Testing
 
